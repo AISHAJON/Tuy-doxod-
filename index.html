@@ -1,607 +1,618 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
+<html lang="ru"><head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Журнал доходов</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Касса · Учёт баланса</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0a0e0c;
-    --panel:#111815;
-    --panel-2:#161f1b;
-    --line:#22302a;
-    --text:#e9efeb;
-    --muted:#7d8d85;
-    --muted-2:#54635c;
-    --green:#3ecf8e;
-    --red:#e2564f;
-    --gold:#c9a24b;
-    --serif: Georgia, 'Times New Roman', serif;
-    --mono: 'SF Mono', 'Consolas', 'Menlo', monospace;
+    --bg:#0d1210;
+    --bg-glow:#16281e;
+    --paper:#f3efe1;
+    --paper-dark:#e8e2cd;
+    --ink:#23241f;
+    --ink-soft:#6b6a5e;
+    --income:#2f6b4f;
+    --income-deep:#1e4c37;
+    --expense:#a23e3e;
+    --expense-deep:#7c2f2f;
+    --gold:#b8933f;
+    --divider:#d8d2bc;
+    --safe-t:env(safe-area-inset-top);
+    --safe-b:env(safe-area-inset-bottom);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{
-    margin:0; height:100%;
-    background:var(--bg);
-    color:var(--text);
-    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    overscroll-behavior:none;
+  html,body{margin:0; padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-glow), transparent),
+      var(--bg);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    justify-content:center;
+    padding: calc(var(--safe-t) + 20px) 14px calc(var(--safe-b) + 28px);
   }
-  #app{ min-height:100vh; display:flex; flex-direction:column; }
-  .screen{ display:none; flex:1; flex-direction:column; }
-  .screen.active{ display:flex; }
+  .app{
+    width:100%;
+    max-width:460px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
 
-  /* ---------- AUTH ---------- */
-  #authScreen{ align-items:center; justify-content:center; padding:24px; text-align:center; }
-  .lock-icon{
-    width:52px; height:52px; border:1.5px solid var(--gold); border-radius:50%;
-    display:flex; align-items:center; justify-content:center; margin-bottom:18px; color:var(--gold);
+  /* ---------- HEADER / BALANCE ---------- */
+  .header{
+    text-align:center;
+    padding-top:6px;
   }
-  .auth-title{ font-family:var(--serif); font-size:19px; margin:0 0 6px; }
-  .auth-sub{ font-size:13px; color:var(--muted); margin:0 0 28px; }
-  .dots{ display:flex; gap:16px; margin-bottom:32px; }
-  .dot{ width:12px; height:12px; border-radius:50%; border:1.5px solid var(--muted-2); transition:.15s; }
-  .dot.filled{ background:var(--gold); border-color:var(--gold); }
-  .dot.shake{ animation:shake .35s; }
-  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
-  .keypad{ display:grid; grid-template-columns:repeat(3, 64px); gap:14px; justify-content:center; }
-  .key{
-    width:64px; height:64px; border-radius:50%; border:1px solid var(--line); background:var(--panel);
-    color:var(--text); font-size:22px; font-family:var(--mono);
-    display:flex; align-items:center; justify-content:center; user-select:none;
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:#7c8577;
   }
-  .key:active{ background:var(--panel-2); border-color:var(--gold); }
-  .key.ghost{ border:none; background:none; }
-  .faceid-btn{ margin-top:22px; color:var(--gold); font-size:13px; display:flex; align-items:center; gap:8px; border:none; background:none; padding:8px 16px; }
-  .auth-error{ color:var(--red); font-size:12px; height:16px; margin-top:14px; }
+  .balance-wrap{
+    margin-top:10px;
+    position:relative;
+  }
+  .balance-label-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .balance-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.2em;
+    color:#8f9a8c;
+    text-transform:uppercase;
+  }
+  .edit-balance{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--gold);
+    background:transparent;
+    border:1px solid rgba(184,147,63,0.4);
+    border-radius:20px;
+    padding:3px 9px;
+    cursor:pointer;
+  }
+  .edit-balance:active{ background:rgba(184,147,63,0.15); }
+  .balance{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-variant-numeric: tabular-nums;
+    font-size:clamp(44px, 13vw, 62px);
+    line-height:1.05;
+    margin:4px 0 2px;
+    letter-spacing:-0.01em;
+    background:linear-gradient(180deg,#f7f4e9,#cfc9b2);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    position:relative;
+    display:inline-block;
+  }
+  .balance::after{
+    content:"";
+    position:absolute;
+    left:8%; right:8%; bottom:-6px;
+    height:2px;
+    background:linear-gradient(90deg,transparent, var(--gold), transparent);
+    opacity:.6;
+  }
+  .balance.negative{
+    background:linear-gradient(180deg,#f2c9c0,#c98d80);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
 
-  /* ---------- MAIN ---------- */
-  header.bar{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:18px 20px 14px; border-bottom:1px solid var(--line);
+  .totals-row{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
   }
-  .brand-eyebrow{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
-  .brand-title{ font-family:var(--serif); font-size:20px; margin:2px 0 0; }
-  .settings-btn{ background:none; border:none; color:var(--muted); font-size:20px; padding:4px; }
+  .stamp{
+    flex:1;
+    border:1.5px solid;
+    border-radius:10px;
+    padding:10px 8px;
+    text-align:center;
+    transform:rotate(var(--r,0deg));
+    background:rgba(255,255,255,0.02);
+  }
+  .stamp.in{ border-color:var(--income); color:#8fd6ae; --r:-0.6deg; }
+  .stamp.out{ border-color:var(--expense); color:#eaa79a; --r:0.6deg; }
+  .stamp .s-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    opacity:.75;
+  }
+  .stamp .s-value{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:clamp(15px,4.6vw,18px);
+    margin-top:3px;
+    font-variant-numeric: tabular-nums;
+  }
 
-  /* --- closed state / no shift --- */
-  .no-shift{
-    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    padding:40px 24px; text-align:center; gap:18px;
+  /* ---------- ACTION BUTTONS ---------- */
+  .actions{
+    display:flex;
+    gap:12px;
   }
-  .no-shift-icon{ font-size:34px; opacity:.6; }
-  .no-shift-text{ font-family:var(--serif); font-size:17px; color:var(--text); }
-  .no-shift-sub{ font-size:13px; color:var(--muted); margin-top:-10px; }
-  .open-shift-btn{
-    background:var(--green); color:#08130d; border:none; border-radius:10px;
-    padding:15px 34px; font-size:15px; font-weight:600;
+  .btn{
+    flex:1;
+    border:none;
+    border-radius:14px;
+    padding:16px 10px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:.02em;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
+    color:#0d1210;
   }
-  .open-shift-btn:active{ opacity:.85; }
+  .btn:active{ transform:scale(.96); }
+  .btn.plus{
+    background:linear-gradient(155deg,#4a9270,var(--income));
+    box-shadow:0 8px 20px -8px rgba(47,107,79,0.7);
+    color:#eafff2;
+  }
+  .btn.minus{
+    background:linear-gradient(155deg,#c15a5a,var(--expense));
+    box-shadow:0 8px 20px -8px rgba(162,62,62,0.7);
+    color:#fff0ee;
+  }
+  .btn .sym{ font-family:'Fraunces',serif; font-size:22px; line-height:1; font-weight:700; }
 
-  /* --- open shift stats --- */
-  .shift-bar{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:14px 20px; background:rgba(62,207,142,.06); border-bottom:1px solid var(--line);
+  /* ---------- LEDGER / RECEIPT ---------- */
+  .receipt{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:4px;
+    position:relative;
+    padding:22px 18px 14px;
+    box-shadow:0 20px 40px -20px rgba(0,0,0,.6);
   }
-  .shift-bar-label{ font-size:12px; color:var(--muted); }
-  .shift-bar-date{ font-family:var(--mono); font-size:12px; color:var(--gold); margin-top:2px; }
-  .close-shift-btn{
-    background:none; border:1px solid var(--red); color:var(--red);
-    border-radius:8px; padding:9px 16px; font-size:12px; font-weight:600;
+  .receipt::before{
+    content:"";
+    position:absolute;
+    top:-9px; left:0; right:0; height:18px;
+    background-image: radial-gradient(circle at 9px 9px, var(--bg) 9px, transparent 9.5px);
+    background-size:18px 18px;
+    background-position: -3px 0;
   }
-  .close-shift-btn:active{ background:rgba(226,86,79,.1); }
+  .receipt-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    text-align:center;
+    padding-bottom:10px;
+    border-bottom:1px dashed var(--divider);
+  }
+  .ledger-list{
+    list-style:none;
+    margin:0; padding:0;
+  }
+  .ledger-empty{
+    text-align:center;
+    padding:34px 10px 26px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  .op{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:12px 2px;
+    border-bottom:1px dashed var(--divider);
+  }
+  .op:last-child{ border-bottom:none; }
+  .op-left{ min-width:0; }
+  .op-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  .op-note{
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+    margin-top:1px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:46vw;
+  }
+  .op-date{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .op-right{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-shrink:0;
+  }
+  .op-amount{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .op-amount.in{ color:var(--income-deep); }
+  .op-amount.out{ color:var(--expense-deep); }
+  .op-del{
+    width:22px; height:22px;
+    border-radius:50%;
+    border:1px solid var(--divider);
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:12px;
+    line-height:1;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .op-del:active{ background:var(--paper-dark); }
 
-  .stats-row{ display:flex; border-bottom:1px solid var(--line); }
-  .stat{ flex:1; padding:16px 14px; text-align:center; border-right:1px solid var(--line); }
-  .stat:last-child{ border-right:none; }
-  .stat-label{ font-size:11px; color:var(--muted); margin-bottom:4px; }
-  .stat-value{ font-family:var(--mono); font-size:18px; font-weight:600; }
-  .stat-value.plus{ color:var(--green); }
-  .stat-value.minus{ color:var(--red); }
-
-  .entry-form{ display:flex; gap:8px; padding:14px 20px; border-bottom:1px solid var(--line); }
-  .entry-form .field{ flex:1; display:flex; gap:8px; }
-  .entry-form input{
-    flex:1; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:8px;
-    padding:12px; color:var(--text); font-size:16px; font-family:var(--mono); outline:none;
+  .receipt-footer{
+    text-align:center;
+    padding-top:10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.15em;
+    color:var(--ink-soft);
+    text-transform:uppercase;
   }
-  .entry-form input:focus{ border-color:var(--gold); }
-  .field-plus input:focus{ border-color:var(--green); }
-  .field-minus input:focus{ border-color:var(--red); }
-  .op-btn{ width:44px; border-radius:8px; border:none; font-size:20px; font-weight:600; flex-shrink:0; }
-  .op-btn.plus{ background:var(--green); color:#08130d; }
-  .op-btn.minus{ background:var(--red); color:#1a0a09; }
-  .op-btn:active{ opacity:.85; }
 
-  .ledger{ flex:1; overflow-y:auto; padding:4px 20px 30px; }
-  .ledger-header{
-    display:flex; justify-content:space-between; font-family:var(--mono); font-size:10px;
-    letter-spacing:.08em; text-transform:uppercase; color:var(--muted-2); padding:14px 2px 8px;
+  /* ---------- MODAL ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(6,9,7,0.72);
+    backdrop-filter:blur(3px);
+    display:flex; align-items:flex-end; justify-content:center;
+    z-index:50;
+    opacity:0; pointer-events:none;
+    transition:opacity .2s ease;
+    padding: 0 12px calc(var(--safe-b) + 12px);
   }
-  .entry{ display:flex; justify-content:space-between; align-items:center; padding:12px 2px; border-bottom:1px solid var(--line); }
-  .entry-left{ display:flex; flex-direction:column; gap:2px; }
-  .entry-no{ font-family:var(--mono); font-size:10px; color:var(--muted-2); }
-  .entry-date{ font-size:13px; color:var(--text); }
-  .entry-time{ font-family:var(--mono); font-size:11px; color:var(--muted); }
-  .entry-amount{ font-family:var(--mono); font-size:16px; font-weight:600; }
-  .entry-amount.plus{ color:var(--green); }
-  .entry-amount.minus{ color:var(--red); }
-  .empty-state{ text-align:center; color:var(--muted-2); font-size:13px; padding:40px 20px; font-family:var(--serif); font-style:italic; }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .modal{
+    width:100%; max-width:440px;
+    background:#161c17;
+    border:1px solid #263229;
+    border-radius:20px 20px 16px 16px;
+    padding:22px 20px calc(20px);
+    transform:translateY(24px);
+    transition:transform .25s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .overlay.show .modal{ transform:translateY(0); }
+  .modal-title{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:20px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .modal-title .dot{ width:9px; height:9px; border-radius:50%; }
+  .modal-title.in .dot{ background:var(--income); }
+  .modal-title.out .dot{ background:var(--expense); }
 
-  /* --- history of closed shifts --- */
-  .history{ width:100%; margin-top:8px; }
-  .history-title{
-    font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
-    color:var(--muted-2); padding:0 20px 10px; text-align:left;
+  .field-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#8f9a8c;
+    margin:16px 0 6px;
+    display:block;
   }
-  .history-row{
-    display:flex; justify-content:space-between; align-items:center;
-    padding:14px 20px; border-bottom:1px solid var(--line); text-align:left;
+  .amount-input{
+    width:100%;
+    background:#0f1411;
+    border:1.5px solid #2a362c;
+    border-radius:12px;
+    padding:14px 14px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:22px;
+    font-weight:600;
+    color:var(--paper);
+    outline:none;
   }
-  .history-day{ font-family:var(--serif); font-size:14px; }
-  .history-date{ font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:2px; }
-  .history-nums{ text-align:right; font-family:var(--mono); font-size:12px; }
-  .history-nums .plus{ color:var(--green); }
-  .history-nums .minus{ color:var(--red); }
-  .history-net{ font-size:15px; font-weight:600; margin-top:2px; }
+  .amount-input:focus{ border-color:var(--gold); }
+  .note-input{
+    width:100%;
+    background:#0f1411;
+    border:1.5px solid #2a362c;
+    border-radius:12px;
+    padding:11px 14px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    color:var(--paper);
+    outline:none;
+  }
+  .note-input:focus{ border-color:var(--gold); }
+  .note-input::placeholder, .amount-input::placeholder{ color:#5c665e; }
 
-  /* ---------- SETTINGS ---------- */
-  #settingsScreen{ position:fixed; inset:0; background:var(--bg); z-index:20; padding:20px; overflow-y:auto; }
-  .settings-header{ display:flex; align-items:center; gap:14px; margin-bottom:24px; }
-  .back-btn{ background:none; border:none; color:var(--text); font-size:20px; }
-  .settings-title{ font-family:var(--serif); font-size:19px; }
-  .settings-row{ display:flex; justify-content:space-between; align-items:center; padding:16px 4px; border-bottom:1px solid var(--line); }
-  .settings-row span{ font-size:14px; }
-  .settings-row small{ display:block; color:var(--muted); font-size:12px; margin-top:2px; }
-  .switch{ width:44px; height:26px; border-radius:13px; background:var(--panel-2); border:1px solid var(--line); position:relative; flex-shrink:0; }
-  .switch.on{ background:var(--green); border-color:var(--green); }
-  .switch::after{ content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.15s; }
-  .switch.on::after{ transform:translateX(18px); }
-  .settings-btn-row{ width:100%; text-align:left; background:none; border:none; color:var(--text); font-size:14px; padding:16px 4px; border-bottom:1px solid var(--line); }
-  .settings-btn-row.danger{ color:var(--red); }
+  .modal-actions{
+    display:flex; gap:10px; margin-top:20px;
+  }
+  .modal-btn{
+    flex:1;
+    border:none;
+    border-radius:12px;
+    padding:13px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .modal-btn.cancel{
+    background:transparent;
+    border:1.5px solid #2a362c;
+    color:#9aa39a;
+  }
+  .modal-btn.confirm.in{ background:linear-gradient(155deg,#4a9270,var(--income)); color:#eafff2; }
+  .modal-btn.confirm.out{ background:linear-gradient(155deg,#c15a5a,var(--expense)); color:#fff0ee; }
+
+  @media (max-width:340px){
+    .op-note{ max-width:38vw; }
+  }
 </style>
 </head>
 <body>
-<div id="app">
 
-  <!-- AUTH SCREEN -->
-  <div class="screen active" id="authScreen">
-    <div class="lock-icon" id="lockIcon">🔒</div>
-    <div class="auth-title" id="authTitle">Введите код</div>
-    <div class="auth-sub" id="authSub">Журнал доходов</div>
-    <div class="dots" id="dots">
-      <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+<div class="app">
+
+  <div class="header">
+    <div class="eyebrow">учёт кошелька</div>
+    <div class="balance-wrap">
+      <div class="balance-label-row">
+        <div class="balance-label">Баланс</div>
+        <button class="edit-balance" id="editBalanceBtn" aria-label="Указать баланс">✎ указать</button>
+      </div>
+      <div class="balance" id="balance">$48,84</div>
     </div>
-    <div class="keypad" id="keypad">
-      <div class="key" data-k="1">1</div><div class="key" data-k="2">2</div><div class="key" data-k="3">3</div>
-      <div class="key" data-k="4">4</div><div class="key" data-k="5">5</div><div class="key" data-k="6">6</div>
-      <div class="key" data-k="7">7</div><div class="key" data-k="8">8</div><div class="key" data-k="9">9</div>
-      <div class="key ghost"></div><div class="key" data-k="0">0</div><div class="key ghost" id="delKey">⌫</div>
-    </div>
-    <button class="faceid-btn" id="faceidBtn" style="display:none;">👁 Войти по Face ID</button>
-    <div class="auth-error" id="authError"></div>
-  </div>
-
-  <!-- MAIN SCREEN -->
-  <div class="screen" id="mainScreen">
-    <header class="bar">
-      <div>
-        <div class="brand-eyebrow">Учёт операций</div>
-        <div class="brand-title">Журнал доходов</div>
+    <div class="totals-row">
+      <div class="stamp in">
+        <div class="s-label">Доход</div>
+        <div class="s-value" id="totalIn">+$0,7</div>
       </div>
-      <button class="settings-btn" id="openSettings">⚙</button>
-    </header>
-
-    <!-- state: no active shift -->
-    <div class="no-shift" id="noShiftView">
-      <div class="no-shift-icon">🕐</div>
-      <div class="no-shift-text" id="noShiftTitle">Смена закрыта</div>
-      <div class="no-shift-sub" id="noShiftSub">Откройте смену, чтобы начать учёт</div>
-      <button class="open-shift-btn" id="openShiftBtn">Открыть смену</button>
-    </div>
-
-    <!-- state: shift active -->
-    <div id="shiftView" style="display:none; flex:1; flex-direction:column;">
-      <div class="shift-bar">
-        <div>
-          <div class="shift-bar-label">Смена №<span id="shiftDay"></span> открыта</div>
-          <div class="shift-bar-date" id="shiftOpenedAt"></div>
-        </div>
-        <button class="close-shift-btn" id="closeShiftBtn">Закрыть смену</button>
+      <div class="stamp out">
+        <div class="s-label">Расход</div>
+        <div class="s-value" id="totalOut">−$0</div>
       </div>
-
-      <div class="stats-row">
-        <div class="stat"><div class="stat-label">Приход</div><div class="stat-value plus" id="statPlus">+0.00</div></div>
-        <div class="stat"><div class="stat-label">Расход</div><div class="stat-value minus" id="statMinus">−0.00</div></div>
-        <div class="stat"><div class="stat-label">Чистыми</div><div class="stat-value" id="statNet">0.00</div></div>
-      </div>
-
-      <div class="entry-form">
-        <div class="field field-plus">
-          <input type="number" id="plusInput" placeholder="Приход" inputmode="decimal">
-          <button class="op-btn plus" id="plusBtn">+</button>
-        </div>
-        <div class="field field-minus">
-          <input type="number" id="minusInput" placeholder="Расход" inputmode="decimal">
-          <button class="op-btn minus" id="minusBtn">−</button>
-        </div>
-      </div>
-
-      <div class="ledger">
-        <div class="ledger-header"><span>Операция</span><span>Сумма</span></div>
-        <div id="entriesList"></div>
-        <div class="empty-state" id="emptyState">Записей пока нет</div>
-      </div>
-    </div>
-
-    <!-- history, shown under no-shift view -->
-    <div class="history" id="historyBlock" style="display:none;">
-      <div class="history-title">История смен</div>
-      <div id="historyList"></div>
     </div>
   </div>
 
-  <!-- SETTINGS SCREEN -->
-  <div id="settingsScreen" style="display:none;">
-    <div class="settings-header">
-      <button class="back-btn" id="closeSettings">←</button>
-      <div class="settings-title">Настройки</div>
-    </div>
-    <div class="settings-row">
-      <div><span>Face ID</span><small>Вход по биометрии на этом устройстве</small></div>
-      <div class="switch" id="faceidSwitch"></div>
-    </div>
-    <button class="settings-btn-row" id="changePinBtn">Изменить код входа</button>
-    <button class="settings-btn-row danger" id="clearDataBtn">Очистить все смены и записи</button>
+  <div class="actions">
+    <button class="btn plus" id="openPlus"><span class="sym">+</span> Плюс</button>
+    <button class="btn minus" id="openMinus"><span class="sym">−</span> Минус</button>
+  </div>
+
+  <div class="receipt">
+    <div class="receipt-title">История операций</div>
+    <ul class="ledger-list" id="ledgerList"><li class="op">
+        <div class="op-left">
+          <div class="op-num">Операция №1</div>
+          <div class="op-note">Приход</div>
+          <div class="op-date">21.08, 05:51</div>
+        </div>
+        <div class="op-right">
+          <div class="op-amount in">+$0,7</div>
+          <button class="op-del" data-id="1" aria-label="Удалить">✕</button>
+        </div>
+      </li></ul>
+    <div class="ledger-empty" id="emptyState" style="display: none;">Пока пусто.<br>Нажмите «Плюс» или «Минус», чтобы добавить первую операцию.</div>
+    <div class="receipt-footer" id="opsCount">1 операция</div>
   </div>
 
 </div>
 
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"><span class="dot"></span><span id="modalTitleText">Новая операция</span></div>
+    <label class="field-label">Сумма</label>
+    <input class="amount-input" id="amountInput" type="text" inputmode="decimal" placeholder="0">
+    <label class="field-label">Комментарий (необязательно)</label>
+    <input class="note-input" id="noteInput" type="text" placeholder="Например: зарплата">
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="cancelBtn">Отмена</button>
+      <button class="modal-btn confirm" id="confirmBtn">Добавить</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
-  const LS_PIN = 'ledger_pin';
-  const LS_FACEID = 'ledger_faceid_cred';
-  const LS_SHIFTS = 'ledger_shifts';
+  const STORAGE_KEY = 'wallet_ledger_v1';
+  const COUNTER_KEY = 'wallet_ledger_counter_v1';
+  const START_KEY = 'wallet_start_balance_v1';
 
-  const authScreen = document.getElementById('authScreen');
-  const mainScreen = document.getElementById('mainScreen');
-  const settingsScreen = document.getElementById('settingsScreen');
-  const authTitle = document.getElementById('authTitle');
-  const authSub = document.getElementById('authSub');
-  const authError = document.getElementById('authError');
-  const dotsEl = document.getElementById('dots');
-  const faceidBtn = document.getElementById('faceidBtn');
-  const keypad = document.getElementById('keypad');
+  let ops = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let counter = parseInt(localStorage.getItem(COUNTER_KEY) || '0', 10);
+  let startBalance = parseFloat(localStorage.getItem(START_KEY) || '0');
 
-  let pinBuffer = '';
-  let mode = null;
-  let pendingNewPin = null;
+  const balanceEl = document.getElementById('balance');
+  const totalInEl = document.getElementById('totalIn');
+  const totalOutEl = document.getElementById('totalOut');
+  const listEl = document.getElementById('ledgerList');
+  const emptyEl = document.getElementById('emptyState');
+  const opsCountEl = document.getElementById('opsCount');
 
-  function fmt(n){ return Math.abs(n).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2}); }
-  function bufToB64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
-  function b64ToBuf(b64){ const bin = atob(b64); const arr = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); return arr.buffer; }
+  const overlay = document.getElementById('overlay');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalTitleText = document.getElementById('modalTitleText');
+  const amountInput = document.getElementById('amountInput');
+  const noteInput = document.getElementById('noteInput');
+  const confirmBtn = document.getElementById('confirmBtn');
 
-  function getShifts(){ try{ return JSON.parse(localStorage.getItem(LS_SHIFTS)) || []; }catch(e){ return []; } }
-  function saveShifts(list){ localStorage.setItem(LS_SHIFTS, JSON.stringify(list)); }
+  let currentType = 'income'; // 'income' | 'expense' | 'balance'
 
-  // ---------- auth flow ----------
-  function renderDots(){
-    dotsEl.querySelectorAll('.dot').forEach((d,i)=> d.classList.toggle('filled', i < pinBuffer.length));
-  }
-  function shakeDots(){
-    dotsEl.querySelectorAll('.dot').forEach(d=>{ d.classList.add('shake'); setTimeout(()=>d.classList.remove('shake'), 350); });
-  }
-  function startAuth(){
-    const savedPin = localStorage.getItem(LS_PIN);
-    if(!savedPin){
-      mode = 'setup';
-      authTitle.textContent = 'Придумайте код';
-      authSub.textContent = 'Для защиты вашего журнала';
-      faceidBtn.style.display = 'none';
-    } else {
-      mode = 'login';
-      authTitle.textContent = 'Введите код';
-      authSub.textContent = 'Журнал доходов';
-      faceidBtn.style.display = localStorage.getItem(LS_FACEID) ? 'flex' : 'none';
-    }
-    pinBuffer = '';
-    renderDots();
-  }
-  function onDigit(d){
-    if(pinBuffer.length >= 4) return;
-    pinBuffer += d;
-    renderDots();
-    if(pinBuffer.length === 4) setTimeout(handleComplete, 120);
-  }
-  function onDelete(){ pinBuffer = pinBuffer.slice(0,-1); renderDots(); }
-
-  function handleComplete(){
-    authError.textContent = '';
-    if(mode === 'setup'){
-      pendingNewPin = pinBuffer; pinBuffer = ''; mode = 'confirm';
-      authTitle.textContent = 'Повторите код'; renderDots();
-    } else if(mode === 'confirm'){
-      if(pinBuffer === pendingNewPin){ localStorage.setItem(LS_PIN, pinBuffer); offerFaceId(); }
-      else {
-        authError.textContent = 'Коды не совпадают, попробуйте снова';
-        shakeDots(); pinBuffer=''; pendingNewPin=null; mode='setup';
-        authTitle.textContent = 'Придумайте код'; renderDots();
-      }
-    } else if(mode === 'login'){
-      const savedPin = localStorage.getItem(LS_PIN);
-      if(pinBuffer === savedPin){ enterApp(); }
-      else { authError.textContent = 'Неверный код'; shakeDots(); pinBuffer=''; renderDots(); }
-    } else if(mode === 'change'){
-      pendingNewPin = pinBuffer; pinBuffer=''; mode='change-confirm';
-      authTitle.textContent = 'Повторите новый код'; renderDots();
-    } else if(mode === 'change-confirm'){
-      if(pinBuffer === pendingNewPin){ localStorage.setItem(LS_PIN, pinBuffer); enterApp(); }
-      else {
-        authError.textContent = 'Коды не совпадают'; shakeDots();
-        pinBuffer=''; mode='change'; authTitle.textContent = 'Новый код'; renderDots();
-      }
-    }
+  function fmt(n){
+    return new Intl.NumberFormat('ru-RU', {maximumFractionDigits:2}).format(n);
   }
 
-  function offerFaceId(){
-    if(!window.PublicKeyCredential){ enterApp(); return; }
-    authTitle.textContent = 'Подключить Face ID?';
-    authSub.textContent = 'Быстрый вход без кода';
-    dotsEl.style.display = 'none';
-    keypad.style.display = 'none';
-    faceidBtn.style.display = 'flex';
-    faceidBtn.textContent = '👁 Подключить Face ID';
-    faceidBtn.onclick = async () => {
-      try{ await registerFaceId(); }catch(e){}
-      enterApp();
-    };
-    const skip = document.createElement('button');
-    skip.className = 'faceid-btn';
-    skip.style.color = 'var(--muted)';
-    skip.textContent = 'Пропустить';
-    skip.onclick = () => enterApp();
-    authError.after(skip);
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
+    localStorage.setItem(COUNTER_KEY, String(counter));
+    localStorage.setItem(START_KEY, String(startBalance));
   }
 
-  async function registerFaceId(){
-    const userId = crypto.getRandomValues(new Uint8Array(16));
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const cred = await navigator.credentials.create({
-      publicKey: {
-        challenge,
-        rp: { name: 'Журнал доходов' },
-        user: { id: userId, name: 'user', displayName: 'Владелец журнала' },
-        pubKeyCredParams: [{ alg:-7, type:'public-key' }, { alg:-257, type:'public-key' }],
-        authenticatorSelection: { authenticatorAttachment:'platform', userVerification:'required' },
-        timeout: 60000
-      }
+  function render(){
+    const totalIn = ops.filter(o=>o.type==='income').reduce((s,o)=>s+o.amount,0);
+    const totalOut = ops.filter(o=>o.type==='expense').reduce((s,o)=>s+o.amount,0);
+    const balance = startBalance + totalIn - totalOut;
+
+    balanceEl.textContent = (balance<0? '−$' : '$') + fmt(Math.abs(balance));
+    balanceEl.classList.toggle('negative', balance<0);
+    totalInEl.textContent = '+$' + fmt(totalIn);
+    totalOutEl.textContent = '−$' + fmt(totalOut);
+
+    listEl.innerHTML = '';
+    const sorted = [...ops].sort((a,b)=>b.id-a.id);
+    emptyEl.style.display = sorted.length ? 'none' : 'block';
+    opsCountEl.textContent = sorted.length + (sorted.length===1?' операция': (sorted.length>=2&&sorted.length<=4?' операции':' операций'));
+
+    sorted.forEach(op=>{
+      const li = document.createElement('li');
+      li.className = 'op';
+      const date = new Date(op.ts);
+      const dateStr = date.toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+      li.innerHTML = `
+        <div class="op-left">
+          <div class="op-num">Операция №${op.id}</div>
+          <div class="op-note">${op.note ? escapeHtml(op.note) : (op.type==='income'?'Приход':'Расход')}</div>
+          <div class="op-date">${dateStr}</div>
+        </div>
+        <div class="op-right">
+          <div class="op-amount ${op.type==='income'?'in':'out'}">${op.type==='income'?'+$':'−$'}${fmt(op.amount)}</div>
+          <button class="op-del" data-id="${op.id}" aria-label="Удалить">✕</button>
+        </div>
+      `;
+      listEl.appendChild(li);
     });
-    localStorage.setItem(LS_FACEID, bufToB64(cred.rawId));
-  }
 
-  async function loginWithFaceId(){
-    const credB64 = localStorage.getItem(LS_FACEID);
-    if(!credB64) return;
-    try{
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-      await navigator.credentials.get({
-        publicKey:{ challenge, allowCredentials:[{ id:b64ToBuf(credB64), type:'public-key' }], userVerification:'required', timeout:60000 }
+    listEl.querySelectorAll('.op-del').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = parseInt(btn.dataset.id,10);
+        ops = ops.filter(o=>o.id!==id);
+        save();
+        render();
       });
-      enterApp();
-    }catch(e){ authError.textContent = 'Не удалось подтвердить Face ID'; }
+    });
   }
 
-  function enterApp(){
-    authScreen.classList.remove('active');
-    mainScreen.classList.add('active');
-    dotsEl.style.display = 'flex';
-    keypad.style.display = 'grid';
-    renderMain();
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
   }
 
-  keypad.addEventListener('click', (e)=>{
-    const key = e.target.closest('.key');
-    if(!key) return;
-    if(key.id === 'delKey'){ onDelete(); return; }
-    const d = key.dataset.k;
-    if(d !== undefined) onDigit(d);
-  });
-  faceidBtn.addEventListener('click', ()=>{ if(mode === 'login') loginWithFaceId(); });
-
-  // ---------- main / shift logic ----------
-  const noShiftView = document.getElementById('noShiftView');
-  const shiftView = document.getElementById('shiftView');
-  const historyBlock = document.getElementById('historyBlock');
-  const historyList = document.getElementById('historyList');
-  const openShiftBtn = document.getElementById('openShiftBtn');
-  const closeShiftBtn = document.getElementById('closeShiftBtn');
-  const shiftDayEl = document.getElementById('shiftDay');
-  const shiftOpenedAtEl = document.getElementById('shiftOpenedAt');
-  const statPlus = document.getElementById('statPlus');
-  const statMinus = document.getElementById('statMinus');
-  const statNet = document.getElementById('statNet');
-  const plusInput = document.getElementById('plusInput');
-  const minusInput = document.getElementById('minusInput');
-  const plusBtn = document.getElementById('plusBtn');
-  const minusBtn = document.getElementById('minusBtn');
-  const entriesList = document.getElementById('entriesList');
-  const emptyState = document.getElementById('emptyState');
-
-  function getCurrentShift(shifts){
-    const last = shifts[shifts.length - 1];
-    return (last && !last.closedAt) ? last : null;
-  }
-  function computeTotals(entries){
-    let plus = 0, minus = 0;
-    entries.forEach(e => { if(e.amount >= 0) plus += e.amount; else minus += Math.abs(e.amount); });
-    return { plus, minus, net: plus - minus };
-  }
-  function dateFull(ts){
-    return new Date(ts).toLocaleDateString('ru-RU', {day:'2-digit', month:'long', year:'numeric'});
-  }
-  function timeShort(ts){
-    return new Date(ts).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
-  }
-
-  function renderMain(){
-    const shifts = getShifts();
-    const current = getCurrentShift(shifts);
-    const closedShifts = shifts.filter(s => s.closedAt);
-
-    if(current){
-      noShiftView.style.display = 'none';
-      historyBlock.style.display = 'none';
-      shiftView.style.display = 'flex';
-
-      shiftDayEl.textContent = current.day;
-      shiftOpenedAtEl.textContent = dateFull(current.openedAt) + ' · ' + timeShort(current.openedAt);
-
-      const t = computeTotals(current.entries);
-      statPlus.textContent = '+' + fmt(t.plus);
-      statMinus.textContent = '−' + fmt(t.minus);
-      statNet.textContent = (t.net >= 0 ? '+' : '−') + fmt(t.net);
-      statNet.className = 'stat-value ' + (t.net >= 0 ? 'plus' : 'minus');
-
-      entriesList.innerHTML = '';
-      emptyState.style.display = current.entries.length ? 'none' : 'block';
-      current.entries.slice().reverse().forEach((e, idx) => {
-        const n = current.entries.length - idx;
-        const isPlus = e.amount >= 0;
-        const div = document.createElement('div');
-        div.className = 'entry';
-        div.innerHTML = `
-          <div class="entry-left">
-            <span class="entry-no">Операция №${String(n).padStart(3,'0')}</span>
-            <span class="entry-date">${dateFull(e.ts)}</span>
-            <span class="entry-time">${timeShort(e.ts)}</span>
-          </div>
-          <div class="entry-amount ${isPlus ? 'plus' : 'minus'}">${isPlus ? '+' : '−'}${fmt(e.amount)}</div>
-        `;
-        div.addEventListener('click', () => {
-          if(confirm('Удалить эту операцию?')){
-            current.entries.splice(current.entries.length - n, 1);
-            saveShifts(shifts);
-            renderMain();
-          }
-        });
-        entriesList.appendChild(div);
-      });
+  function openModal(type){
+    currentType = type;
+    if(type === 'balance'){
+      modalTitle.className = 'modal-title in';
+      modalTitleText.textContent = 'Указать баланс';
+      confirmBtn.className = 'modal-btn confirm in';
+      confirmBtn.textContent = 'Сохранить';
+      amountInput.value = startBalance ? String(startBalance) : '';
+      noteInput.style.display = 'none';
+      noteInput.previousElementSibling.style.display = 'none';
     } else {
-      shiftView.style.display = 'none';
-      noShiftView.style.display = 'flex';
+      modalTitle.className = 'modal-title ' + (type==='income'?'in':'out');
+      modalTitleText.textContent = type==='income' ? 'Новый доход' : 'Новый расход';
+      confirmBtn.className = 'modal-btn confirm ' + (type==='income'?'in':'out');
+      confirmBtn.textContent = 'Добавить';
+      amountInput.value = '';
+      noteInput.value = '';
+      noteInput.style.display = '';
+      noteInput.previousElementSibling.style.display = '';
+    }
+    overlay.classList.add('show');
+    setTimeout(()=>amountInput.focus(), 250);
+  }
 
-      if(closedShifts.length){
-        historyBlock.style.display = 'block';
-        historyList.innerHTML = '';
-        closedShifts.slice().reverse().forEach(s => {
-          const t = computeTotals(s.entries);
-          const row = document.createElement('div');
-          row.className = 'history-row';
-          row.innerHTML = `
-            <div>
-              <div class="history-day">Смена №${s.day}</div>
-              <div class="history-date">${dateFull(s.openedAt)}</div>
-            </div>
-            <div class="history-nums">
-              <div><span class="plus">+${fmt(t.plus)}</span> &nbsp; <span class="minus">−${fmt(t.minus)}</span></div>
-              <div class="history-net" style="color:${t.net >= 0 ? 'var(--green)' : 'var(--red)'}">${t.net >= 0 ? '+' : '−'}${fmt(t.net)} USD</div>
-            </div>
-          `;
-          historyList.appendChild(row);
-        });
-      } else {
-        historyBlock.style.display = 'none';
+  function closeModal(){
+    overlay.classList.remove('show');
+  }
+
+  document.getElementById('openPlus').addEventListener('click', ()=>openModal('income'));
+  document.getElementById('openMinus').addEventListener('click', ()=>openModal('expense'));
+  document.getElementById('editBalanceBtn').addEventListener('click', ()=>openModal('balance'));
+  document.getElementById('cancelBtn').addEventListener('click', closeModal);
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeModal(); });
+
+  confirmBtn.addEventListener('click', ()=>{
+    const raw = amountInput.value.replace(',', '.').trim();
+    const amount = parseFloat(raw);
+
+    if(currentType === 'balance'){
+      if(raw === '' || isNaN(amount)){
+        amountInput.style.borderColor = 'var(--expense)';
+        amountInput.focus();
+        return;
       }
+      startBalance = amount;
+      save();
+      render();
+      closeModal();
+      return;
     }
-  }
 
-  openShiftBtn.addEventListener('click', () => {
-    const shifts = getShifts();
-    shifts.push({ day: shifts.length + 1, openedAt: Date.now(), closedAt: null, entries: [] });
-    saveShifts(shifts);
-    renderMain();
-  });
-
-  closeShiftBtn.addEventListener('click', () => {
-    const shifts = getShifts();
-    const current = getCurrentShift(shifts);
-    if(!current) return;
-    const t = computeTotals(current.entries);
-    if(!confirm(`Закрыть смену №${current.day}?\nПриход: +${fmt(t.plus)}\nРасход: −${fmt(t.minus)}\nЧистыми: ${t.net >= 0 ? '+' : '−'}${fmt(t.net)} USD`)) return;
-    current.closedAt = Date.now();
-    saveShifts(shifts);
-    renderMain();
-  });
-
-  function addPlus(){
-    const val = parseFloat(plusInput.value);
-    if(isNaN(val)) return;
-    const shifts = getShifts();
-    const current = getCurrentShift(shifts);
-    if(!current) return;
-    current.entries.push({ amount: Math.abs(val), ts: Date.now() });
-    saveShifts(shifts);
-    plusInput.value = '';
-    renderMain();
-  }
-  function addMinus(){
-    const val = parseFloat(minusInput.value);
-    if(isNaN(val)) return;
-    const shifts = getShifts();
-    const current = getCurrentShift(shifts);
-    if(!current) return;
-    current.entries.push({ amount: -Math.abs(val), ts: Date.now() });
-    saveShifts(shifts);
-    minusInput.value = '';
-    renderMain();
-  }
-  plusBtn.addEventListener('click', addPlus);
-  minusBtn.addEventListener('click', addMinus);
-  plusInput.addEventListener('keydown', e => { if(e.key === 'Enter') addPlus(); });
-  minusInput.addEventListener('keydown', e => { if(e.key === 'Enter') addMinus(); });
-
-  // ---------- settings ----------
-  const openSettings = document.getElementById('openSettings');
-  const closeSettings = document.getElementById('closeSettings');
-  const faceidSwitch = document.getElementById('faceidSwitch');
-  const changePinBtn = document.getElementById('changePinBtn');
-  const clearDataBtn = document.getElementById('clearDataBtn');
-
-  function refreshSettings(){ faceidSwitch.classList.toggle('on', !!localStorage.getItem(LS_FACEID)); }
-
-  openSettings.addEventListener('click', () => { refreshSettings(); settingsScreen.style.display = 'block'; });
-  closeSettings.addEventListener('click', () => { settingsScreen.style.display = 'none'; });
-
-  faceidSwitch.addEventListener('click', async () => {
-    if(localStorage.getItem(LS_FACEID)){ localStorage.removeItem(LS_FACEID); refreshSettings(); }
-    else {
-      try{ await registerFaceId(); }catch(e){ alert('Не удалось подключить Face ID на этом устройстве'); }
-      refreshSettings();
+    if(!raw || isNaN(amount) || amount<=0){
+      amountInput.style.borderColor = 'var(--expense)';
+      amountInput.focus();
+      return;
     }
+    counter += 1;
+    ops.push({
+      id: counter,
+      type: currentType,
+      amount: amount,
+      note: noteInput.value.trim(),
+      ts: Date.now()
+    });
+    save();
+    render();
+    closeModal();
   });
 
-  changePinBtn.addEventListener('click', () => {
-    settingsScreen.style.display = 'none';
-    mainScreen.classList.remove('active');
-    authScreen.classList.add('active');
-    authError.textContent = '';
-    mode = 'change'; pinBuffer = '';
-    authTitle.textContent = 'Новый код';
-    authSub.textContent = 'Придумайте новый код входа';
-    faceidBtn.style.display = 'none';
-    renderDots();
+  amountInput.addEventListener('input', ()=>{
+    amountInput.style.borderColor = '';
+  });
+  amountInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') confirmBtn.click();
   });
 
-  clearDataBtn.addEventListener('click', () => {
-    if(confirm('Удалить все смены и записи безвозвратно?')){
-      saveShifts([]);
-      renderMain();
-      settingsScreen.style.display = 'none';
-    }
-  });
-
-  startAuth();
+  render();
 })();
 </script>
-</body>
-</html>
+
+
+
+</body></html>
